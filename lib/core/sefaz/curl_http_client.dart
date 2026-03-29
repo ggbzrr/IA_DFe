@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:path/path.dart' as p;
+
 /// Cliente HTTP usando cURL nativo via Process.run para requisições mTLS.
 /// 
 /// Esta implementação resolve o problema NO_RENEGOTIATION que ocorre quando
@@ -32,10 +34,10 @@ class CurlHttpClient {
   }) async {
     // Criar arquivos temporários
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final pfxPath = '$_tempDir\\nfce_cert_$timestamp.pfx';
-    final requestPath = '$_tempDir\\nfce_request_$timestamp.xml';
-    final responsePath = '$_tempDir\\nfce_response_$timestamp.xml';
-    final headerPath = '$_tempDir\\nfce_headers_$timestamp.txt';
+    final pfxPath = p.join(_tempDir, 'nfce_cert_$timestamp.pfx');
+    final requestPath = p.join(_tempDir, 'nfce_request_$timestamp.xml');
+    final responsePath = p.join(_tempDir, 'nfce_response_$timestamp.xml');
+    final headerPath = p.join(_tempDir, 'nfce_headers_$timestamp.txt');
     
     try {
       // Salvar certificado PFX temporário

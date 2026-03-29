@@ -102,14 +102,14 @@ final goRouter = GoRouter(
     GoRoute(
       path: '/nfce/:id',
       builder: (context, state) => NfceDetailScreen(
-        nfceId: int.parse(state.pathParameters['id']!),
+        nfceId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
       ),
     ),
     // Cancelamento
     GoRoute(
       path: '/cancelamento/:id',
       builder: (context, state) => CancelamentoScreen(
-        nfceId: int.parse(state.pathParameters['id']!),
+        nfceId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
       ),
     ),
     // Inutilização

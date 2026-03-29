@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
 
 import '../../data/database/app_database.dart';
 import '../../data/database/tables/nfces.dart';
@@ -207,7 +208,7 @@ class NfceService {
   Future<_CertificateInfo> _extrairCertificado(Uint8List pfxBytes, String senha) async {
     final tempDir = Directory.systemTemp.path;
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final pfxPath = '$tempDir\\nfce_cert_$timestamp.pfx';
+    final pfxPath = p.join(tempDir, 'nfce_cert_$timestamp.pfx');
     
     try {
       // Salvar PFX temporário

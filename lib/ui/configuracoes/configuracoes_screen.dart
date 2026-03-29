@@ -20,6 +20,12 @@ class _ConfiguracoesScreenState extends ConsumerState<ConfiguracoesScreen> {
   bool _isTestingSefaz = false;
   String? _sefazStatus;
 
+  // Controllers criados uma vez e reutilizados
+  final _serieController = TextEditingController();
+  final _numeroController = TextEditingController();
+  final _cscController = TextEditingController();
+  final _cscIdController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -32,7 +38,21 @@ class _ConfiguracoesScreenState extends ConsumerState<ConfiguracoesScreen> {
     setState(() {
       _empresa = empresa;
       _isLoading = false;
+      // Atualizar controllers com dados da empresa
+      _serieController.text = empresa?.serie.toString() ?? '1';
+      _numeroController.text = empresa?.proximoNumero.toString() ?? '1';
+      _cscController.text = empresa?.csc ?? '';
+      _cscIdController.text = empresa?.cscId ?? '';
     });
+  }
+
+  @override
+  void dispose() {
+    _serieController.dispose();
+    _numeroController.dispose();
+    _cscController.dispose();
+    _cscIdController.dispose();
+    super.dispose();
   }
 
   @override
@@ -199,27 +219,24 @@ class _ConfiguracoesScreenState extends ConsumerState<ConfiguracoesScreen> {
   }
 
   Widget _buildNumeracaoFields() {
-    final serieController = TextEditingController(text: _empresa?.serie.toString() ?? '1');
-    final numeroController = TextEditingController(text: _empresa?.proximoNumero.toString() ?? '1');
-
     return Column(
       children: [
         TextField(
-          controller: serieController,
+          controller: _serieController,
           decoration: const InputDecoration(labelText: 'Série'),
           keyboardType: TextInputType.number,
         ),
         const SizedBox(height: 8),
         TextField(
-          controller: numeroController,
+          controller: _numeroController,
           decoration: const InputDecoration(labelText: 'Próximo Número'),
           keyboardType: TextInputType.number,
         ),
         const SizedBox(height: 8),
         OutlinedButton(
           onPressed: () => _salvarNumeracao(
-            int.tryParse(serieController.text) ?? 1,
-            int.tryParse(numeroController.text) ?? 1,
+            int.tryParse(_serieController.text) ?? 1,
+            int.tryParse(_numeroController.text) ?? 1,
           ),
           child: const Text('Salvar Numeração'),
         ),
@@ -228,23 +245,20 @@ class _ConfiguracoesScreenState extends ConsumerState<ConfiguracoesScreen> {
   }
 
   Widget _buildCscField() {
-    final cscController = TextEditingController(text: _empresa?.csc ?? '');
-    final cscIdController = TextEditingController(text: _empresa?.cscId ?? '');
-
     return Column(
       children: [
         TextField(
-          controller: cscIdController,
+          controller: _cscIdController,
           decoration: const InputDecoration(labelText: 'ID do CSC'),
         ),
         const SizedBox(height: 8),
         TextField(
-          controller: cscController,
+          controller: _cscController,
           decoration: const InputDecoration(labelText: 'Token CSC'),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          onPressed: () => _salvarCsc(cscIdController.text, cscController.text),
+          onPressed: () => _salvarCsc(_cscIdController.text, _cscController.text),
           child: const Text('Salvar CSC'),
         ),
       ],

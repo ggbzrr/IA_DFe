@@ -476,12 +476,13 @@ class NfceXmlBuilder {
   }
 
   static String _formatDateTime(DateTime dt) {
-    final formatted = dt.toIso8601String();
-    // Garantir formato: 2024-01-15T10:30:00-03:00
-    if (!formatted.contains('+') && !formatted.contains('-', 10)) {
-      return '$formatted-03:00';
-    }
-    return formatted;
+    // Usa o offset real do timezone do sistema
+    final offset = dt.timeZoneOffset;
+    final sign = offset.isNegative ? '-' : '+';
+    final hours = offset.inHours.abs().toString().padLeft(2, '0');
+    final minutes = (offset.inMinutes.abs() % 60).toString().padLeft(2, '0');
+    final iso = dt.toIso8601String().split('.')[0];
+    return '$iso$sign$hours:$minutes';
   }
 
   static String _escapeXml(String text) {

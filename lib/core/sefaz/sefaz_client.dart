@@ -415,13 +415,19 @@ class SefazClient {
   }
 
   String? _extractTag(String xml, String tag) {
-    final regex = RegExp('<$tag>(.*?)</$tag>');
+    // Suporta tags com ou sem namespace (ex: <cStat>, <ns:cStat>, <nfe:cStat>)
+    final regex = RegExp('<(?:[\\w]+:)?$tag[^>]*>(.*?)</(?:[\\w]+:)?$tag>', dotAll: true);
     final match = regex.firstMatch(xml);
-    return match?.group(1);
+    return match?.group(1)?.trim();
   }
 
   String _formatDateTime(DateTime dt) {
-    return '${dt.toIso8601String().split('.')[0]}-03:00';
+    // Usa o offset real do timezone do sistema ao invés de hardcodar -03:00
+    final offset = dt.timeZoneOffset;
+    final sign = offset.isNegative ? '-' : '+';
+    final hours = offset.inHours.abs().toString().padLeft(2, '0');
+    final minutes = (offset.inMinutes.abs() % 60).toString().padLeft(2, '0');
+    return '${dt.toIso8601String().split('.')[0]}$sign$hours:$minutes';
   }
 }
 

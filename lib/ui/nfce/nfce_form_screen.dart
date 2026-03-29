@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,11 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/constants/fiscal_constants.dart';
-import '../../core/constants/sefaz_endpoints.dart';
-import '../../core/xml/nfce_xml_builder.dart';
-import '../../core/xml/xml_signer_service.dart';
-import '../../core/sefaz/sefaz_client.dart';
-import '../../core/certificate/certificate_service.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/tables/nfces.dart';
 import '../../providers/providers.dart';
@@ -604,86 +598,23 @@ class _NfceFormScreenState extends ConsumerState<NfceFormScreen> {
         }
       }
 
-      // 6. Recarregar dados completos
-      final nfceAtualizada = await db.getNfce(nfceId);
-      final itensDb = await db.getItensNfce(nfceId);
-      final pagamentosDb = await db.getPagamentos(nfceId);
-
-      // 7. Gerar chave de acesso e XML
-      final codigoUf = SefazEndpoints.getCodigoUf(empresa.uf);
-      if (codigoUf == null) throw Exception('UF inválida: ${empresa.uf}');
-
-      final chaveAcesso = NfceXmlBuilder.gerarChaveAcesso(
-        uf: codigoUf.toString(),
-        dataEmissao: nfceAtualizada.dataEmissao,
-        cnpj: empresa.cnpj,
-        modelo: 65,
-        serie: serie,
-        numero: numero,
-        tipoEmissao: 1,
-        codigoNumerico: nfceId.toString().padLeft(8, '0'),
-      );
-
-      final xml = NfceXmlBuilder.buildXml(
+      // 6. Usar NfceService para emitir (gera chave, assina XML, envia para SEFAZ)
+      final nfceService = ref.read(nfceServiceProvider);
+      final resultado = await nfceService.emitirNfce(
+        nfceId: nfceId,
         empresa: empresa,
-        nfce: nfceAtualizada,
-        itens: itensDb,
-        pagamentos: pagamentosDb,
-        chaveAcesso: chaveAcesso,
       );
 
-      // 8. Assinar XML
-      if (empresa.certificadoBytes == null) {
-        throw Exception('Certificado digital não configurado na empresa.');
-      }
-
-      final certService = CertificateService();
-      await certService.loadPfx(empresa.certificadoBytes!, empresa.certificadoSenha ?? '');
-
-      if (!certService.isLoaded) {
-        throw Exception('Não foi possível carregar o certificado digital.');
-      }
-
-      final xmlAssinado = XmlSignerService.signXml(
-        xml: xml,
-        privateKeyDer: certService.privateKeyBytes!,
-        certificateBase64: base64Encode(certService.certificateBytes!),
-        referenceUri: '#NFe$chaveAcesso',
-      );
-
-      // 9. Atualizar com chave e XML
-      await (db.update(db.nfces)..where((n) => n.id.equals(nfceId))).write(NfcesCompanion(
-        chaveAcesso: Value(chaveAcesso),
-        xmlEnvio: Value(xmlAssinado),
-      ));
-
-      // 10. Transmitir para SEFAZ
-      final sefaz = SefazClient(
-        uf: empresa.uf,
-        ambiente: empresa.ambiente,
-        certificateBytes: empresa.certificadoBytes!,
-        certificatePassword: empresa.certificadoSenha ?? '',
-      );
-
-      final resposta = await sefaz.autorizarNfce(xmlAssinado);
-
-      if (resposta.success) {
-        // Autorizada
-        await (db.update(db.nfces)..where((n) => n.id.equals(nfceId))).write(NfcesCompanion(
-          status: const Value(NfceStatus.autorizada),
-          protocolo: Value(resposta.protocolo),
-          xmlRetorno: Value(resposta.xmlRetorno),
-          atualizadoEm: Value(DateTime.now()),
-        ));
+      if (resultado.success) {
         await db.incrementarNumeroNfce(empresa.id);
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('NFCe autorizada com sucesso!'), backgroundColor: Colors.green),
+            SnackBar(content: Text('NFCe autorizada! Protocolo: ${resultado.protocolo ?? ""}'), backgroundColor: Colors.green),
           );
           context.go('/nfce/$nfceId');
         }
-      } else if (resposta.statusCode == 999) {
+      } else if (resultado.message.contains('conexão') || resultado.message.contains('internet')) {
         // Sem conexão - contingência
         await (db.update(db.nfces)..where((n) => n.id.equals(nfceId))).write(const NfcesCompanion(
           status: Value(NfceStatus.contingencia),
@@ -697,16 +628,10 @@ class _NfceFormScreenState extends ConsumerState<NfceFormScreen> {
           context.go('/nfce/$nfceId');
         }
       } else {
-        // Rejeitada
-        await (db.update(db.nfces)..where((n) => n.id.equals(nfceId))).write(NfcesCompanion(
-          status: const Value(NfceStatus.rejeitada),
-          xmlRetorno: Value(resposta.xmlRetorno),
-        ));
-
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('NFCe rejeitada: ${resposta.message}'),
+              content: Text('NFCe rejeitada: ${resultado.message}'),
               backgroundColor: Colors.red,
               duration: const Duration(seconds: 5),
             ),
