@@ -48,9 +48,15 @@ class _ItemVenda {
 class _PagamentoVenda {
   String tipo;
   double valor;
+  final TextEditingController valorController;
   _PagamentoVenda({String? tipo, double? valor})
       : tipo = tipo ?? '01',
-        valor = valor ?? 0;
+        valor = valor ?? 0,
+        valorController = TextEditingController(text: (valor ?? 0).toStringAsFixed(2));
+
+  void dispose() {
+    valorController.dispose();
+  }
 }
 
 class NfceFormScreen extends ConsumerStatefulWidget {
@@ -68,7 +74,7 @@ class _NfceFormScreenState extends ConsumerState<NfceFormScreen> {
 
   final List<_ItemVenda> _itens = [];
   final List<_PagamentoVenda> _pagamentos = [_PagamentoVenda()];
-  final bool _isLoading = false;
+  bool _isLoading = false;
   bool _isEmitting = false;
   Empresa? _empresa;
 
@@ -122,6 +128,9 @@ class _NfceFormScreenState extends ConsumerState<NfceFormScreen> {
     _cpfController.dispose();
     _nomeController.dispose();
     _infoCompController.dispose();
+    for (final pag in _pagamentos) {
+      pag.dispose();
+    }
     super.dispose();
   }
 
@@ -376,7 +385,6 @@ class _NfceFormScreenState extends ConsumerState<NfceFormScreen> {
 
   Widget _buildPagamentoCard(int index) {
     final pag = _pagamentos[index];
-    final valorCtrl = TextEditingController(text: pag.valor.toStringAsFixed(2));
 
     return Card(
       child: Padding(
@@ -398,7 +406,7 @@ class _NfceFormScreenState extends ConsumerState<NfceFormScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: TextFormField(
-                controller: valorCtrl,
+                controller: pag.valorController,
                 decoration: const InputDecoration(labelText: 'Valor'),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (v) => pag.valor = double.tryParse(v) ?? 0,
@@ -407,7 +415,10 @@ class _NfceFormScreenState extends ConsumerState<NfceFormScreen> {
             if (_pagamentos.length > 1)
               IconButton(
                 icon: const Icon(Icons.remove_circle, color: Colors.red),
-                onPressed: () => setState(() => _pagamentos.removeAt(index)),
+                onPressed: () => setState(() {
+                  _pagamentos[index].dispose();
+                  _pagamentos.removeAt(index);
+                }),
               ),
           ],
         ),
@@ -492,6 +503,7 @@ class _NfceFormScreenState extends ConsumerState<NfceFormScreen> {
     if (_pagamentos.isEmpty || _pagamentos.every((p) => p.valor <= 0)) {
       // Auto-preencher pagamento se vazio
       _pagamentos[0].valor = totalNota;
+      _pagamentos[0].valorController.text = totalNota.toStringAsFixed(2);
     }
 
     if (totalPagamentos < totalNota) {

@@ -409,15 +409,74 @@ class NfceXmlBuilder {
         1: 'https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaQRCode.aspx',
         2: 'https://www.homologacao.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaQRCode.aspx',
       },
+      'RS': {
+        1: 'https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx',
+        2: 'https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx',
+      },
+      'PR': {
+        1: 'http://www.nfce.fazenda.pr.gov.br/nfce/qrcode',
+        2: 'http://www.nfce.fazenda.pr.gov.br/nfce-homologacao/qrcode',
+      },
+      'MT': {
+        1: 'https://www.sefaz.mt.gov.br/nfce/consultanfce',
+        2: 'https://homologacao.sefaz.mt.gov.br/nfce/consultanfce',
+      },
+      'MS': {
+        1: 'http://www.dfe.ms.gov.br/nfce/qrcode',
+        2: 'http://www.dfe.ms.gov.br/nfce-homologacao/qrcode',
+      },
+      'GO': {
+        1: 'http://nfe.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+        2: 'http://homologacao.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      },
+      'MG': {
+        1: 'https://nfce.fazenda.mg.gov.br/portalnfce/sistema/qrcode.xhtml',
+        2: 'https://hnfce.fazenda.mg.gov.br/portalnfce/sistema/qrcode.xhtml',
+      },
     };
-    return urls[uf]?[ambiente] ?? urls['SP']![2]!;
+
+    // SVRS - UFs que usam o QR Code via SVRS
+    const svrsQr = {
+      1: 'https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx',
+      2: 'https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx',
+    };
+
+    const ufsSvrs = {
+      'AC', 'AL', 'AP', 'BA', 'CE', 'DF', 'ES', 'MA', 'PA', 'PB', 'PE',
+      'PI', 'RJ', 'RN', 'RO', 'RR', 'SC', 'SE', 'TO',
+    };
+
+    final upperUf = uf.toUpperCase();
+    if (urls.containsKey(upperUf)) {
+      return urls[upperUf]![ambiente] ?? urls[upperUf]![2]!;
+    }
+    if (ufsSvrs.contains(upperUf)) {
+      return svrsQr[ambiente] ?? svrsQr[2]!;
+    }
+    return urls['SP']![2]!;
   }
 
   static String _getUrlConsulta(String uf) {
     const urls = {
       'SP': 'https://www.nfce.fazenda.sp.gov.br/consulta',
+      'RS': 'https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx',
+      'PR': 'http://www.nfce.fazenda.pr.gov.br',
+      'MT': 'https://www.sefaz.mt.gov.br/nfce/consultanfce',
+      'MS': 'http://www.dfe.ms.gov.br/nfce',
+      'GO': 'http://nfe.sefaz.go.gov.br/nfeweb/sites/nfce/danfeNFCe',
+      'MG': 'https://nfce.fazenda.mg.gov.br/portalnfce',
     };
-    return urls[uf] ?? 'https://www.nfce.fazenda.sp.gov.br/consulta';
+
+    // UFs que usam SVRS
+    const ufsSvrs = {
+      'AC', 'AL', 'AP', 'BA', 'CE', 'DF', 'ES', 'MA', 'PA', 'PB', 'PE',
+      'PI', 'RJ', 'RN', 'RO', 'RR', 'SC', 'SE', 'TO',
+    };
+
+    final upperUf = uf.toUpperCase();
+    if (urls.containsKey(upperUf)) return urls[upperUf]!;
+    if (ufsSvrs.contains(upperUf)) return 'https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx';
+    return 'https://www.nfce.fazenda.sp.gov.br/consulta';
   }
 
   /// Gera a chave de acesso de 44 dígitos.
