@@ -1,0 +1,4 @@
+{
+  "dart.flutterSdkPath": "${env:USERPROFILE}\\dev\\flutter",
+  "dart.hotReloadOnSave": "always"
+}
